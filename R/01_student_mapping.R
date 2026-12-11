@@ -4,73 +4,18 @@
 # the story-arc visuals: submission timeline, week-on-week SDG heatmap,
 # teaching/learning methods heatmap, and an SDG "wedding cake" tier summary.
 #
-# Data expected at: same folder as this script, file "SOS_mapping_cleaned.xlsx"
+# Data expected at: data/raw/SOS_mapping_cleaned.xlsx (path set in 00_setup.R)
 # Sheets used: Cleaned_Wide, Long_SDG, Long_Methods  (see 'Codebook' sheet for
 # full column definitions, assumptions, and the 0/1/2 scoring scale)
 # =============================================================================
 
-# install.packages(c("readxl", "tidyverse", "plotly", "htmlwidgets", "ggh4x"))  # uncomment on first run
-library(readxl)
-library(tidyverse)
-library(plotly)   # gives hover tooltips on any ggplot via ggplotly()
-library(htmlwidgets)   # needed to export interactive plots as standalone HTML (saveWidget)
-library(ggh4x)   # needed for per-panel facet strip colours (used in the programme heatmap)
-
-DATA_FILE <- "[FILE PATH].xlsx"
-
-# Shared visual language — keep this identical across every chart in the story
-# so a reader learns the encoding once (matches the HTML prototype's palette).
-SCALE_LOW  <- "#ECEAE3"   # 0 - not covered
-SCALE_MID  <- "#A9D3C8"   # 1 - included a little (implicit)
-SCALE_HIGH <- "#2F6F6B"   # 2 - included a lot (explicit)
-
-# One fixed programme -> colour mapping, defined ONCE and reused everywhere a
-# programme needs a colour (2b's dot colours, and the facet strip colours on
-# the programme heatmap). This guarantees a colour always means the same
-# programme across every plot in the script, rather than each plot picking
-# its own colours independently (which risks the same colour meaning two
-# different programmes in two different charts).
-PROGRAMME_COLOURS <- c(
-  "BSc Biomedical Science"             = "#1B9E77",
-  "BSc Immunology and Pharmacology"    = "#D95F02",
-  "BSc Biochemistry and Pharmacology"  = "#7570B3",
-  "MSci Immunology"                    = "#E7298A",
-  "MSci Pharmacology"                  = "#66A61E",
-  "BSc Immunology and Microbiology"    = "#E6AB02"
-)
-
-# Year of study is ORDINAL (Year 1 < Year 2 < Year 3 < Year 4), unlike
-# programme, which is just categorical — so this uses a sequential ramp
-# (light to dark) rather than qualitative colours like PROGRAMME_COLOURS.
-# Reader intuition: darker = further into the degree.
-YEAR_COLOURS <- c(
-  "Year 1" = "#C3CA08",
-  "Year 2" = "#9BC43C",
-  "Year 3" = "#537B2F",
-  "Year 4" = "#2D5128"
-)
-theme_sos <- function() {
-  theme_minimal(base_family = "sans") +
-    theme(
-      panel.grid = element_blank(),
-      axis.text = element_text(size = 9, colour = "#1C2A2E"),
-      axis.title.x = element_text(size = 9, colour = "#1C2A2E", margin = margin(t = 8)),   # bigger + extra top margin so it doesn't sit tight against the week-number tick labels
-      axis.title.y = element_text(size = 9, colour = "#1C2A2E", margin = margin(r = 8)),   # bigger + extra right margin, same reasoning on the y side
-      plot.title = element_text(size = 14, face = "bold", colour = "#1C4A47"),
-      plot.subtitle = element_text(size = 9, colour = "#6B7472"),
-      strip.text = element_text(size = 9, face = "bold", colour = "#1C4A47"),
-      legend.title = element_text(size = 8),
-      legend.text = element_text(size = 8)
-    )
-}
-# academic_week reference: 1-13 = Semester 1, 14-27 = Semester 2 (wk 14 = Sem2 wk1)
-sem2_start <- 14
+source(here::here("R", "00_setup.R"))   # packages, paths, palette, theme, save_figure()
 
 # ---- 1. Load data -------------------------------------------------------------
 
-wide        <- read_excel(DATA_FILE, sheet = "Cleaned_Wide")
-long_sdg    <- read_excel(DATA_FILE, sheet = "Long_SDG")
-long_methods <- read_excel(DATA_FILE, sheet = "Long_Methods")
+wide        <- read_excel(STUDENT_FILE, sheet = "Cleaned_Wide")
+long_sdg    <- read_excel(STUDENT_FILE, sheet = "Long_SDG")
+long_methods <- read_excel(STUDENT_FILE, sheet = "Long_Methods")
 
 # Optional cohort filter for the years-1/2/3/4 story once year_of_study is backfilled:
 #wide         <- wide         %>% filter(year_of_study %in% c("Year 1", "Year 2", "Year 3", "Year 4"))
@@ -155,7 +100,7 @@ student_lookup <- wide |>
 # KEEP THIS SOMEWHERE SAFE, SEPARATE FROM ANY ANONYMISED OUTPUT YOU SHARE.
 # It's the only thing that lets you (or SOS-UK) map back to real names later
 # if needed. Don't commit it alongside plots/exports meant to be anonymous.
-write_csv(student_lookup, "student_lookup_CONFIDENTIAL.csv")
+write_csv(student_lookup, file.path(PROC_DIR, "student_lookup_CONFIDENTIAL.csv"))   # data/ is excluded from GitHub
 
 anonymise_names <- function(df) {
   df |>
@@ -268,8 +213,7 @@ timeline_plot_2a <- wide %>%
   theme(plot.margin = margin(t = 50, r = 3, b = 15, l = 7))   # room for the rotated labels above the plot
 
 print(timeline_plot_2a)
-ggsave("ESD Mapping/Mapping/semester_timeline_plot_fig1.png", timeline_plot_2a, width = 10, height = 6, dpi = 600)
-
+save_figure("semester_timeline_plot_fig1", timeline_plot_2a, width_cm = 25.4, height_cm = 15.2)
 # -- 2b. Coloured by programme — cheapest upgrade, shows cohort clustering ------
 timeline_plot_2b <- wide |>
   filter(!is.na(academic_week)) |>
@@ -283,7 +227,7 @@ timeline_plot_2b <- wide |>
   theme_sos()
 
 print(timeline_plot_2b)
-ggsave("ESD Mapping/Mapping/programme_entry_timeline_plot_fig2b.png", timeline_plot_2b, width = 10, height = 6, dpi = 600)
+save_figure("programme_entry_timeline_plot_fig2b", timeline_plot_2b, width_cm = 25.4, height_cm = 15.2)
 # -- 2c. Combined: tile squares shaded by mean SDG score ------
 # Same colour scale as the SDG heatmap in Section 3, so this timeline and that
 # heatmap read as one consistent visual language.
@@ -306,7 +250,7 @@ timeline_plot_2c <- wide %>%
   theme_sos()
 
 print(timeline_plot_2c)
-ggsave("ESD Mapping/Mapping/sdg_entry_tiles_fig5a.png", timeline_plot_2c, width = 10, height = 6, dpi = 600)
+save_figure("sdg_entry_tiles_fig5a", timeline_plot_2c, width_cm = 25.4, height_cm = 15.2)
 # -- 2d. Cumulative-engagement trend (separate figure, not a timeline_plot swap) -
 # Different question ("did engagement build or taper") — keep as its own object.
 cumulative_engagement_plot <- wide %>%
@@ -324,7 +268,7 @@ cumulative_engagement_plot <- wide %>%
   theme_sos()
 
 print(cumulative_engagement_plot)
-ggsave("ESD Mapping/Mapping/cumulative_engagement_3a.png", cumulative_engagement_plot, width = 10, height = 6, dpi = 600)
+save_figure("cumulative_engagement_3a", cumulative_engagement_plot, width_cm = 25.4, height_cm = 15.2)
 # ---- 3. Week-on-week SDG heatmap ---------------------------------------------
 # Mean score (0/1/2) per SDG per week, across all students (or a filtered cohort).
 
@@ -354,12 +298,12 @@ sdg_heatmap <- ggplot(sdg_heat_data, aes(x = academic_week, y = sdg_label, fill 
   theme_sos()
 
 print(sdg_heatmap)
-ggsave("ESD Mapping/Mapping/mean_sdg_heatmap_fig5b.png", sdg_heatmap, width = 10, height = 6, dpi = 600)
+save_figure("mean_sdg_heatmap_fig5b", sdg_heatmap, width_cm = 25.4, height_cm = 15.2)
 # Interactive version with hover tooltips (SDG, week, mean score, n) — this is
 # the direct equivalent of the hover behaviour in the HTML prototype:
 sdg_heatmap_interactive <- ggplotly(sdg_heatmap, tooltip = "text")
 sdg_heatmap_interactive
-saveWidget(sdg_heatmap_interactive, "heatmap_sdg_by_week.html", selfcontained = TRUE)
+saveWidget(sdg_heatmap_interactive, file.path(HTML_DIR, "heatmap_sdg_by_week.html"), selfcontained = TRUE)
 
 # Faceted by programme (small multiples) — useful once you're comparing cohorts:
 # Facet panels default to alphabetical order (since programme_clean is text).
@@ -406,7 +350,7 @@ sdg_heatmap_by_programme <- long_sdg %>%
   )
 
 print(sdg_heatmap_by_programme)
-ggsave("ESD Mapping/Mapping/sdg_heatmap_by_programme_fig5d.png", sdg_heatmap_by_programme, width = 11, height = 6, dpi = 600)
+save_figure("sdg_heatmap_by_programme_fig5d", sdg_heatmap_by_programme, width_cm = 27.9, height_cm = 15.2)
 # ---- 4. Teaching & learning methods heatmap -----------------------------------
 # Same visual grammar as the SDG heatmap, split by category so skills and
 # delivery methods don't get visually conflated.
@@ -438,11 +382,11 @@ methods_heatmap <- ggplot(methods_heat_data, aes(x = academic_week, y = item_nam
   theme_sos()
 
 print(methods_heatmap)
-ggsave("ESD Mapping/Mapping/methods_heatmap_fig4b.png", methods_heatmap, width = 10, height = 6, dpi = 600)
+save_figure("methods_heatmap_fig4b", methods_heatmap, width_cm = 25.4, height_cm = 15.2)
 # Interactive version with hover tooltips:
 methods_heatmap_interactive <- ggplotly(methods_heatmap, tooltip = "text")
 methods_heatmap_interactive
-saveWidget(methods_heatmap_interactive, "heatmap_methods_by_week.html", selfcontained = TRUE)
+saveWidget(methods_heatmap_interactive, file.path(HTML_DIR, "heatmap_methods_by_week.html"), selfcontained = TRUE)
 
 # -- 4b/4c/4d helper — each of the three plot types (entry summary, programme
 # facet, year facet) needs to exist twice, once per esd_group. Rather than
@@ -478,8 +422,7 @@ build_methods_group_plots <- function(group_name, file_stub) {
     theme_sos()
   
   print(timeline_plot)
-  ggsave(paste0("timeline_by_", file_stub, "_score.png"), timeline_plot, width = 10, height = 7, dpi = 600)
-  
+  save_figure(paste0("timeline_by_", file_stub, "_score"), timeline_plot, width_cm = 25.4, height_cm = 17.8)
   # 4c — faceted by programme, this group only
   by_programme_data <- group_data %>%
     filter(!is.na(academic_week), !is.na(score), !is.na(programme_clean)) %>%
@@ -505,8 +448,7 @@ build_methods_group_plots <- function(group_name, file_stub) {
     )
   
   print(heatmap_by_programme)
-  ggsave(paste0("heatmap_", file_stub, "_by_programme.png"), heatmap_by_programme, width = 13, height = 10, dpi = 600)
-  
+  save_figure(paste0("heatmap_", file_stub, "_by_programme"), heatmap_by_programme, width_cm = 33, height_cm = 25.4)
   # 4d — faceted by year of study, this group only
   by_year_data <- group_data %>%
     filter(!is.na(academic_week), !is.na(score), !is.na(year_of_study)) %>%
@@ -531,7 +473,7 @@ build_methods_group_plots <- function(group_name, file_stub) {
     )
   
   print(heatmap_by_year)
-  ggsave(paste0("heatmap_", file_stub, "_by_year.png"), heatmap_by_year, width = 10, height = 7, dpi = 600)
+  save_figure(paste0("heatmap_", file_stub, "_by_year"), heatmap_by_year, width_cm = 25.4, height_cm = 17.8)
   # Return all three so they're accessible by name outside the function too
   list(timeline = timeline_plot, by_programme = heatmap_by_programme, by_year = heatmap_by_year)
 }
@@ -609,12 +551,11 @@ wedding_cake_heatmap <- ggplot(cake_data, aes(x = academic_week, y = sdg_name, f
   )
 
 print(wedding_cake_heatmap)
-ggsave("ESD Mapping/Mapping/wedding_cake_heatmap.png", wedding_cake_heatmap, width = 10, height = 7, dpi = 600)
-
+save_figure("wedding_cake_heatmap", wedding_cake_heatmap, width_cm = 25.4, height_cm = 17.8)
 # Interactive version with hover tooltips (SDG, tier, week, mean score, n):
 # wedding_cake_heatmap_interactive <- ggplotly(wedding_cake_heatmap, tooltip = "text")
 # wedding_cake_heatmap_interactive
-# saveWidget(wedding_cake_heatmap_interactive, "wedding_cake_heatmap.html", selfcontained = TRUE)
+# saveWidget(wedding_cake_heatmap_interactive, file.path(HTML_DIR, "wedding_cake_heatmap.html"), selfcontained = TRUE)
 
 # ---- 6. Year of study --------------------------------------------------------
 # Three different questions year_of_study can actually answer, not just filter
@@ -640,8 +581,7 @@ timeline_plot_by_year <- wide %>%
   theme_sos()
 
 print(timeline_plot_by_year)
-ggsave("timeline_by_year.png", timeline_plot_by_year, width = 10, height = 7, dpi = 600)
-
+save_figure("timeline_by_year", timeline_plot_by_year, width_cm = 25.4, height_cm = 17.8)
 # -- 6b. SDG heatmap faceted by year (same construction as sdg_heatmap_by_programme,
 # just swap the grouping/facet variable and use YEAR_COLOURS for the strips) --
 year_order <- c("Year 1", "Year 2", "Year 3", "Year 4")
@@ -667,8 +607,7 @@ sdg_heatmap_by_year <- long_sdg %>%
   )
 
 print(sdg_heatmap_by_year)
-ggsave("ESD Mapping/Mapping/sdg_heatmap_by_year.png", sdg_heatmap_by_year, width = 10, height = 7, dpi = 600)
-
+save_figure("sdg_heatmap_by_year", sdg_heatmap_by_year, width_cm = 25.4, height_cm = 17.8)
 # -- 6c. Does perceived ESD inclusion differ BY year group? Directly tests the
 # thing 6a/6b can only show visually — one summary chart per entry's mean SDG
 # score, grouped by year. This is probably your most citable single figure
@@ -703,8 +642,7 @@ year_score_boxplot <- ggplot(year_score_summary, aes(x = year_of_study, y = mean
   theme_sos()
 
 print(year_score_boxplot)
-ggsave("ESD Mapping/Mapping/year_score_boxplot.png", year_score_boxplot, width = 10, height = 7, dpi = 600)
-
+save_figure("year_score_boxplot", year_score_boxplot, width_cm = 25.4, height_cm = 17.8)
 # -- 6d. Same idea as 6c, grouped by programme instead of year — a genuine
 # addition alongside cumulative_engagement_plot (2e), not a replacement for
 # it: 2e shows HOW engagement built over the year per programme, this shows
@@ -731,10 +669,15 @@ programme_score_boxplot <- ggplot(programme_score_summary, aes(x = programme_cle
   theme(axis.text.x = element_text(angle = 20, hjust = 1, size = 7))   # programme names are longer than "Year N" — angled to avoid overlap
 
 print(programme_score_boxplot)
-ggsave("ESD Mapping/Mapping/programme_score_boxplot.png", programme_score_boxplot, width = 10, height = 7, dpi = 600)
-
+save_figure("programme_score_boxplot", programme_score_boxplot, width_cm = 25.4, height_cm = 17.8)
 # =============================================================================
-# End of script. All plots saved as PNG in the working directory; swap
+# End of script. Figures are saved to outputs/figures/ (pdf/ and png/); swap
 # ggsave()/print() for ggplotly() on any plot above for interactive hover
 # tooltips (student name, exact score, week label) in RStudio Viewer or Shiny.
 # =============================================================================
+
+# ---- Hand-off to the staff script ----------------------------------------------
+# 03_staff_mapping.R needs the student long-format data for Figure 11. Saving it
+# here replaces the old manually saved 0608_Mapping_Environment.RData file.
+saveRDS(list(long_sdg = long_sdg, long_methods = long_methods),
+        file.path(PROC_DIR, "student_long.rds"))

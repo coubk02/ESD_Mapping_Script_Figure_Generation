@@ -9,8 +9,8 @@
 # directly would let your most frequent submitters dominate the result.
 # =============================================================================
 
-MAIN_SCRIPT <- "[FILE PATH].xlsx" # Script will run when full file path is uploaded in here
-source(MAIN_SCRIPT)
+source(here::here("R", "00_setup.R"))   # packages, paths, palette, theme, save_figure()
+source(here("R", "01_student_mapping.R"))
 
 # ---- 1. Collapse to one mean score per student -------------------------------
 # This is the step your Limitations section describes in prose, done properly
@@ -64,8 +64,7 @@ year_score_boxplot_annotated <- year_score_boxplot +
   ) 
 
 print(year_score_boxplot_annotated)
-ggsave("ESD Mapping/Mapping/year_score_boxplot_annotated.png", year_score_boxplot_annotated, width = 9, height = 6, dpi = 900)
-
+save_figure("year_score_boxplot_annotated", year_score_boxplot_annotated, width_cm = 22.9, height_cm = 15.2)
 # ---- 3. Programme of study: overall difference across all six programmes -----
 programme_kruskal <- kruskal.test(mean_score ~ programme_clean, data = student_programme_means)
 print(programme_kruskal)
@@ -79,8 +78,7 @@ print(programme_pairwise)
 programme_score_boxplot_annotated <- programme_score_boxplot
 
 print(programme_score_boxplot_annotated)
-ggsave("ESD Mapping/Mapping/programme_score_boxplot_annotated.png", programme_score_boxplot_annotated, width = 11, height = 8, dpi = 900)
-
+save_figure("programme_score_boxplot_annotated", programme_score_boxplot_annotated, width_cm = 27.9, height_cm = 20.3)
 # =============================================================================
 # Reading the output:
 # - kruskal.test() gives one p-value: is there a significant difference
@@ -106,8 +104,7 @@ ggsave("ESD Mapping/Mapping/programme_score_boxplot_annotated.png", programme_sc
 # I'll add the Mann-Whitney U tests with Benjamini-Hochberg correction across
 # all items, as discussed, as their own section below this one.
 
-MAIN_STAFF_SCRIPT <- "[FILE PATH].xlsx" # Script will run when full file path is uploaded in here
-source(MAIN_STAFF_SCRIPT)
+source(here("R", "03_staff_mapping.R"))
 
 # ---- 1. Build the per-observation (not collapsed) distribution for each side -
 
@@ -160,7 +157,7 @@ sig_results <- items_to_test %>%
   arrange(p_adj)
 
 print(sig_results, n = Inf)
-write_csv(sig_results, "staff_student_significance.csv")
+write_csv(sig_results, file.path(TABLE_DIR, "staff_student_significance.csv"))
 
 cat("\nItems with too few observations on one side to test at all:\n")
 print(sig_results %>% filter(is.na(p_adj)))
@@ -224,8 +221,7 @@ fig11_annotated <- ggplot(cmp_sig) +
         plot.caption = element_text(hjust = 0, size = 7, colour = "grey30"))
 
 print(fig11_annotated)
-ggsave("ESD Mapping/Mapping/Figure11_staff_student_gap_annotated.png", fig11_annotated, width = 12, height = 8, dpi = 600, bg = "white")
-
+save_figure("Figure11_staff_student_gap_annotated", fig11_annotated, width_cm = 30.5, height_cm = 20.3)
 # =============================================================================
 # Reading the output:
 # - staff_n / student_n are shown for every item — items with very few staff

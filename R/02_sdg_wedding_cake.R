@@ -13,23 +13,13 @@
 # near the top) -> Partnerships / SDG 17 (topper, smallest).
 # =============================================================================
 
-# install.packages(c("readxl", "tidyverse", "plotly", "htmlwidgets"))  # uncomment on first run
-library(readxl)
-library(tidyverse)
-library(plotly)
-library(htmlwidgets)
-
-DATA_FILE <- "[FILE PATH]"
-
-# Same colour language as the main script, so this figure still reads as part
-# of the same story even though it lives in its own file.
-SCALE_LOW  <- "#ECEAE3"
-SCALE_MID  <- "#A9D3C8"
-SCALE_HIGH <- "#2F6F6B"
+source(here::here("R", "00_setup.R"))   # packages, paths, palette, theme, save_figure()
+# SCALE_LOW / SCALE_MID / SCALE_HIGH come from 00_setup.R, so this figure uses
+# the same colour language as every other figure.
 
 # ---- 1. Load data & compute one mean score per SDG for the whole year --------
 
-long_sdg <- read_excel(DATA_FILE, sheet = "Long_SDG")
+long_sdg <- read_excel(STUDENT_FILE, sheet = "Long_SDG")
 
 sdg_year_scores <- long_sdg %>%
   filter(!is.na(score)) %>%
@@ -136,8 +126,7 @@ wedding_cake_tiered <- ggplot(cake_layout) +
   )
 
 print(wedding_cake_tiered)
-ggsave("ESD Mapping/Mapping/wedding_cake_tiered.png", wedding_cake_tiered, width = 10, height = 9, dpi = 200)
-
+save_figure("wedding_cake_tiered", wedding_cake_tiered, width_cm = 25.4, height_cm = 22.9)
 # ---- 4. Reference key: SDG number -> full title, printed for the record ------
 sdg_key <- cake_layout %>%
   distinct(sdg_number, sdg_name, cake_group) %>%
@@ -150,7 +139,7 @@ print(sdg_key, n = 17)
 # the static PNG above is the one to trust for anything you're presenting.
 wedding_cake_tiered_interactive <- ggplotly(wedding_cake_tiered, tooltip = "text")
 wedding_cake_tiered_interactive
-saveWidget(wedding_cake_tiered_interactive, "ESD Mapping/Mapping/wedding_cake_tiered.html", selfcontained = TRUE)
+saveWidget(wedding_cake_tiered_interactive, file.path(HTML_DIR, "wedding_cake_tiered.html"), selfcontained = TRUE)
 
 # =============================================================================
 # Tuning notes:

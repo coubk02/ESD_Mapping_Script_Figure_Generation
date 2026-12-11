@@ -6,8 +6,8 @@
 # annotations, not a second, separately-run copy of the analysis.
 # =============================================================================
 
-SIG_TEST_SCRIPT <- "[FILE PATH].xlsx" # Script will run when full file path is uploaded in here
-source(SIG_TEST_SCRIPT)
+source(here::here("R", "00_setup.R"))   # packages, paths, palette, theme, save_figure()
+source(here("R", "04_significance_tests.R"))
 
 # ---- Build the table ----------------------------------------------------------
 # p_raw and p_adj are shown side by side deliberately — a reader of the
@@ -29,7 +29,7 @@ supplemental_significance_table <- sig_results %>%
 print(supplemental_significance_table, n = Inf)
 
 # ---- Export ---------------------------------------------------------------------
-write_csv(supplemental_significance_table, "table_S5_staff_student_significance.csv")
+write_csv(supplemental_significance_table, file.path(TABLE_DIR, "table_S5_staff_student_significance.csv"))
 
 # If you're keeping supplemental tables together in one workbook (matching
 # S1-S4 already built in your staff script), this appends as its own sheet
@@ -37,10 +37,10 @@ write_csv(supplemental_significance_table, "table_S5_staff_student_significance.
 # writexl::write_xlsx(
 #   list(`S1 Staff summary`      = staff_summary,
 #        `S2 Staff-student gaps` = gap_table,
-#        `S3 SDG key`            = readr::read_csv("table_sdg_key.csv", show_col_types = FALSE),
+#        `S3 SDG key`            = readr::read_csv(file.path(TABLE_DIR, "table_sdg_key.csv"), show_col_types = FALSE),
 #        `S4 Crosswalk`          = crosswalk_full,
 #        `S5 Significance tests` = supplemental_significance_table),
-#   "Supplementary_tables.xlsx"
+#   file.path(TABLE_DIR, "Supplementary_tables.xlsx")
 # )
 
 # =============================================================================

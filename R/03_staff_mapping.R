@@ -2,7 +2,7 @@
 # 01_prepare_staff_data.R
 # Builds a tidy staff ESD mapping dataset from the raw SIPBS staff mapping tool.
 #
-# Input : ESD Mapping Tool  SCI Pharmacy  Biomedical Sciences  June 24_ALL MODULES.xlsx
+# Input : data/raw/ESD_Mapping_Tool_SCI_Pharmacy_Biomedical_Sciences_June24_ALL_MODULES.xlsx
 #         (sheet "Modules List (Dept)"; headers sit on row 2, data from row 3)
 # Output: staff_esd_long.csv          one row per entry x item  (the file to analyse)
 #         staff_esd_wide.csv          one row per entry, one column per item
@@ -14,14 +14,10 @@
 #   2 = used for ESD content / specific focus on
 # ---------------------------------------------------------------------------
 
-library(readxl)
-library(dplyr)
-library(tidyr)
-library(stringr)
-library(readr)
+source(here::here("R", "00_setup.R"))   # packages, paths, palette, theme, save_figure()
 
-raw_path <- "[FILE PATH].xlsx" # Script will run when full file path is uploaded in here
-out_dir  <- "."
+raw_path <- STAFF_FILE   # data/raw/, set in 00_setup.R
+out_dir  <- PROC_DIR     # data/processed/
 
 # --- exclusions ------------------------------------------------------------
 # Modules no longer offered (supplied by the author). Pharmacy (MP...) and all
@@ -224,12 +220,12 @@ print(long %>% filter(is_primary) %>% distinct(entry_id, stage) %>% count(stage)
 #   Figure S1  Composite staff heatmap by stage of study. Supplemental - retains
 #              the 0-2 gradient of Figures 6 and 8 for readers who want continuity.
 #   Figure 11  Staff vs student comparison (dumbbell). Reads the student objects
-#              from 0608_Mapping_Environment.RData.
+#              from data/processed/student_long.rds (written by 01_student_mapping.R).
 #
 # Also writes: table_staff_summary.csv, table_sdg_key.csv
 #
-# Run 01_prepare_staff_data.R first. Open the ESD Mapping .Rproj so the working
-# directory is the project folder.
+# The data-preparation part above runs first in this same script. Open
+# ESD_Mapping_Script_Figure_Generation.Rproj so here::here() finds the project folder.
 # ---------------------------------------------------------------------------
 
 library(dplyr)
@@ -241,7 +237,7 @@ library(ggplot2)
 library(patchwork)
 library(scales)
 
-staff <- read_csv("staff_esd_long.csv", show_col_types = FALSE) %>%
+staff <- read_csv(file.path(PROC_DIR, "staff_esd_long.csv"), show_col_types = FALSE) %>%
   filter(is_primary) %>%                       # one entry per module
   mutate(domain = factor(domain, levels = c("SDGs", "Skills & Competencies", "ESD Methods")),
          stage  = factor(stage,  levels = c("UG1", "UG2", "UG3", "UG4", "MSci", "PGT")))
@@ -280,7 +276,7 @@ staff %>%
   distinct(item, item_no) %>%
   arrange(item_no) %>%
   transmute(SDG = paste("SDG", item_no), Goal = str_remove(item, "^SDG \\d+: ")) %>%
-  write_csv("table_sdg_key.csv")
+  write_csv(file.path(TABLE_DIR, "table_sdg_key.csv"))
 
 # ===========================================================================
 # FIGURE 10 - ranked share of modules (0 / 1 / 2)
@@ -317,8 +313,7 @@ fig10 <- ggplot(share, aes(prop, item, fill = value)) +
         legend.position = "bottom",
         axis.title.y = element_blank())
 print(fig10)
-ggsave("Figure10_staff_share.png", fig10, width = 7.2, height = 9.5, dpi = 600, bg = "white")
-
+save_figure("Figure10_staff_share", fig10, width_cm = 18.3, height_cm = 24.1)
 # ===========================================================================
 # FIGURE 11 - staff vs student comparison
 # ---------------------------------------------------------------------------
@@ -331,8 +326,10 @@ ggsave("Figure10_staff_share.png", fig10, width = 7.2, height = 9.5, dpi = 600, 
 # forced - see the note below.
 # ===========================================================================
 
-student_env <- new.env()
-load("~/ESD Mapping/0608_Mapping_Environment.RData", envir = student_env)
+# Student data saved at the end of 01_student_mapping.R (run that first).
+student_rds <- file.path(PROC_DIR, "student_long.rds")
+if (!file.exists(student_rds)) source(here::here("R", "01_student_mapping.R"))
+student_env <- readRDS(student_rds)
 
 student_sdg     <- student_env$long_sdg     %>% filter(respondent_type == "student")
 student_methods <- student_env$long_methods %>% filter(respondent_type == "student")
@@ -428,8 +425,7 @@ fig11 <- ggplot(cmp) +
         plot.caption = element_text(hjust = 0, size = 7, colour = "grey30"))
 
 print(fig11)
-ggsave("Figure11_staff_student_gap.png", fig11, width = 12, height = 8, dpi = 600, bg = "white")
-
+save_figure("Figure11_staff_student_gap", fig11, width_cm = 30.5, height_cm = 20.3)
 # ---------------------------------------------------------------------------
 # Numbers for the Results text
 # ---------------------------------------------------------------------------
@@ -442,7 +438,7 @@ staff_summary <- staff %>%
             .groups = "drop") %>%
   arrange(domain, desc(mean))
 
-write_csv(staff_summary, "table_staff_summary.csv")
+write_csv(staff_summary, file.path(TABLE_DIR, "table_staff_summary.csv"))
 print(staff_summary, n = Inf, width = Inf)
 
 
@@ -460,9 +456,9 @@ gap_table <- cmp %>%
 
 writexl::write_xlsx(list(`S1 Staff summary`       = staff_summary,
                          `S2 Staff-student gaps`  = gap_table,
-                         `S3 SDG key`             = readr::read_csv("table_sdg_key.csv",
+                         `S3 SDG key`             = readr::read_csv(file.path(TABLE_DIR, "table_sdg_key.csv"),
                                                                     show_col_types = FALSE)),
-                    "Supplementary_tables.xlsx")
+                    file.path(TABLE_DIR, "Supplementary_tables.xlsx"))
 # ===========================================================================
 # FIGURE S2 / TABLE S4 - the staff-student crosswalk
 # Documents every item in both tools and how (or whether) it was paired.
@@ -511,7 +507,7 @@ crosswalk_full <- bind_rows(
   arrange(factor(Status, levels = c("Paired", "Staff tool only", "Student tool only")),
           `Staff tool item`)
 
-write_csv(crosswalk_full, "table_crosswalk.csv")
+write_csv(crosswalk_full, file.path(TABLE_DIR, "table_crosswalk.csv"))
 print(crosswalk_full, n = Inf, width = Inf)
 
 # --- rendered table for use as a supplemental figure -----------------------
@@ -534,6 +530,6 @@ figS2 <- arrangeGrob(
     "matched to an approximate counterpart."),
     x = 0.02, hjust = 0, gp = gpar(fontsize = 7, col = "grey30")))
 
-ggsave("FigureS2_crosswalk.png", figS2,
-       width = 9, height = 0.28 * nrow(crosswalk_full) + 1.6, dpi = 400, bg = "white")
+save_figure("FigureS2_crosswalk", figS2,
+            width_cm = 22.9, height_cm = 2.54 * (0.28 * nrow(crosswalk_full) + 1.6))
 
