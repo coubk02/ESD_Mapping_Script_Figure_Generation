@@ -17,6 +17,14 @@ wide        <- read_excel(STUDENT_FILE, sheet = "Cleaned_Wide")
 long_sdg    <- read_excel(STUDENT_FILE, sheet = "Long_SDG")
 long_methods <- read_excel(STUDENT_FILE, sheet = "Long_Methods")
 
+# Add "(Hons)" to BSc programme titles for display. Raw data left unchanged.
+add_hons <- function(df) {
+  df %>% mutate(programme_clean = str_replace(programme_clean, "^BSc ", "BSc (Hons) "))
+}
+wide         <- add_hons(wide)
+long_sdg     <- add_hons(long_sdg)
+long_methods <- add_hons(long_methods)
+
 # Optional cohort filter for the years-1/2/3/4 story once year_of_study is backfilled:
 #wide         <- wide         %>% filter(year_of_study %in% c("Year 1", "Year 2", "Year 3", "Year 4"))
 #long_sdg     <- long_sdg     %>% filter(year_of_study %in% c("Year 1", "Year 2", "Year 3", "Year 4"))
@@ -312,7 +320,7 @@ saveWidget(sdg_heatmap_interactive, file.path(HTML_DIR, "heatmap_sdg_by_week.htm
 # whatever order suits the story (by cohort size, degree type, or just
 # whatever reads best next to each other). Currently ordered by entry count,
 # largest cohort first:
-# programme_order <- long_sdg %>%
+# programme_order <- c("BSc (Hons) Immunology and Microbiology", "MSci Pharmacology", "MSci Immunology","BSc (Hons) Biomedical Science", "BSc (Hons) Immunology and Pharmacology","BSc (Hons) Biochemistry and Pharmacology")
 #  filter(!is.na(programme_clean)) %>%
 #  distinct(entry_id, programme_clean) %>%
 #  count(programme_clean, sort = TRUE) %>%

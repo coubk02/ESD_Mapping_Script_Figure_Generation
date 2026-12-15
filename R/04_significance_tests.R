@@ -202,7 +202,8 @@ fig11_annotated <- ggplot(cmp_sig) +
     aes(x = midpoint, y = label, label = "*"),
     size = 5, colour = "white", fontface = "bold", vjust = 0.35
   ) +
-  facet_grid(domain ~ ., scales = "free_y", space = "free_y", switch = "y") +
+  facet_grid(domain ~ ., scales = "free_y", space = "free_y", switch = "y",
+             labeller = labeller(domain = label_wrap_gen(width = 14))) +
   scale_x_continuous(limits = c(0, 2), breaks = 0:2,
                      labels = c("0", "1", "2")) +
   labs(x = "Mean inclusion score", y = NULL,) +
@@ -211,7 +212,8 @@ fig11_annotated <- ggplot(cmp_sig) +
   theme(panel.grid.major.y = element_blank(),
         panel.spacing.y = unit(0.9, "lines"),
         strip.placement = "outside",
-        strip.text.y.left = element_text(face = "bold", angle = 0, hjust = 0),
+        strip.text.y.left = element_text(face = "bold", angle = 90, size = 11),   # section labels, vertical
+        axis.text.y       = element_text(size = 10, colour = "grey15"),           # row labels (SDG 3, Critical Thinking...)
         legend.title = element_text(size = 8),
         legend.position = "inside",
         legend.position.inside = c(0.98, 0.98),

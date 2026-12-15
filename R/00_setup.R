@@ -79,12 +79,12 @@ SCALE_HIGH <- "#2F6F6B"   # 2 - included a lot (explicit)
 # its own colours independently (which risks the same colour meaning two
 # different programmes in two different charts).
 PROGRAMME_COLOURS <- c(
-  "BSc Biomedical Science"             = "#1B9E77",
-  "BSc Immunology and Pharmacology"    = "#D95F02",
-  "BSc Biochemistry and Pharmacology"  = "#7570B3",
-  "MSci Immunology"                    = "#E7298A",
-  "MSci Pharmacology"                  = "#66A61E",
-  "BSc Immunology and Microbiology"    = "#E6AB02"
+  "BSc (Hons) Biomedical Science"             = "#1B9E77",
+  "BSc (Hons) Immunology and Pharmacology"    = "#D95F02",
+  "BSc (Hons) Biochemistry and Pharmacology"  = "#7570B3",
+  "MSci Immunology"                           = "#E7298A",
+  "MSci Pharmacology"                         = "#66A61E",
+  "BSc (Hons) Immunology and Microbiology"    = "#E6AB02"
 )
 
 # Year of study is ORDINAL (Year 1 < Year 2 < Year 3 < Year 4), unlike

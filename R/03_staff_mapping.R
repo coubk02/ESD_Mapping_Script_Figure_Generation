@@ -407,7 +407,8 @@ fig11 <- ggplot(cmp) +
                colour = "grey70", linewidth = 0.9) +
   geom_point(aes(staff,   label, colour = "Staff"),    size = 2.6) +
   geom_point(aes(student, label, colour = "Students"), size = 2.6) +
-  facet_grid(domain ~ ., scales = "free_y", space = "free_y", switch = "y") +
+  facet_grid(domain ~ ., scales = "free_y", space = "free_y", switch = "y",
+             labeller = labeller(domain = label_wrap_gen(width = 14))) +
   scale_colour_manual(values = c(Staff = "#41644a", Students = "#f8c662"), name = NULL) +
   scale_x_continuous(limits = c(0, 2), breaks = 0:2,
                      labels = c("Not covered (0)", "Implicit (1)", "Explicit (2)")) +
@@ -420,7 +421,8 @@ fig11 <- ggplot(cmp) +
   theme(panel.grid.major.y = element_blank(),
         panel.spacing.y = unit(0.9, "lines"),
         strip.placement = "outside",
-        strip.text.y.left = element_text(face = "bold", angle = 0, hjust = 0),
+        strip.text.y.left = element_text(face = "bold", angle = 90, size = 11),   # section labels, vertical
+        axis.text.y       = element_text(size = 10, colour = "grey15"),           # row labels (SDG 3, Critical Thinking...)
         legend.position = "top",
         plot.caption = element_text(hjust = 0, size = 7, colour = "grey30"))
 
